@@ -1,0 +1,47 @@
+name: Scheduled drift monitoring and retraining
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  monitor-and-retrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dvc.txt
+      - run: python src/monitor_drift.py --generate-sample-data
+      - id: drift
+        run: |
+          python - <<'PY'
+          import json, os
+          r=json.load(open("reports/drift_report.json"))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("detected="+str(bool(r.get("drift_detected"))).lower()+"\n")
+          PY
+      - name: Create issue when drift is detected
+        if: steps.drift.outputs.detected == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: 'Data drift detected - review retraining',
+              body: 'The scheduled KS drift monitor detected drift. Review reports/drift_report.html and run the training pipeline.'
+            });
+      - if: steps.drift.outputs.detected == 'true'
+        run: dvc repro
+      - if: steps.drift.outputs.detected == 'true'
+        run: |
+          python - <<'PY'
+          import json,sys
+          m=json.load(open("reports/metrics.json"))
+          assert m["accuracy"] >= .85 and m.get("accuracy_gap_pct",100) < 5
+          PY

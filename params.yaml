@@ -1,0 +1,25 @@
+data:
+  raw_path: data/raw/Bank_Marketing_Campaign_Prediction.csv
+  ingested_path: data/ingested/bank_marketing.csv
+  train_path: data/processed/train.csv
+  test_path: data/processed/test.csv
+  test_size: 0.2
+  random_state: 42
+features:
+  target: y
+  numeric: [age, balance, day, duration, campaign, pdays, previous]
+  categorical: [job, marital, education, default, housing, loan, contact, month, poutcome]
+training:
+  cv_folds: 5
+  max_train_samples: 8000
+  optuna_trials: 8
+  random_state: 42
+  overfit_gap_max_pp: 5.0
+  finalist_accuracy_tolerance_pp: 1.0
+  cost_weights:
+    model_size_mb: 0.4
+    training_time_seconds: 0.3
+    prediction_time_ms: 0.3
+monitoring:
+  alpha: 0.05
+  sample_size: 500

@@ -1,0 +1,54 @@
+name: MLOps CI/CD
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+env:
+  IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/bank-marketing-mlops
+jobs:
+  test-train-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dvc.txt
+      - run: pytest tests/ -v
+      - run: dvc repro
+      - name: Model quality gate
+        run: |
+          python - <<'PY'
+          import json, sys
+          m=json.load(open("reports/metrics.json"))
+          gap=m.get("accuracy_gap_pct", 100)
+          if m["accuracy"] < 0.85 or gap >= 5.0:
+              print(f"Quality gate failed: accuracy={m['accuracy']:.4f}, gap={gap:.3f}")
+              sys.exit(1)
+          PY
+      - name: Build container
+        run: docker build -t bank-marketing-mlops:ci .
+      - name: Container healthcheck smoke test
+        run: |
+          docker run -d --name bank-app -p 8501:8501 bank-marketing-mlops:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8501/_stcore/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8501/_stcore/health
+          docker rm -f bank-app
+      - name: Login to Docker Hub
+        if: github.event_name != 'pull_request' && secrets.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Push image
+        if: github.event_name != 'pull_request' && secrets.DOCKERHUB_USERNAME != ''
+        run: |
+          docker tag bank-marketing-mlops:ci $IMAGE_NAME:${GITHUB_SHA::7}
+          docker push $IMAGE_NAME:${GITHUB_SHA::7}

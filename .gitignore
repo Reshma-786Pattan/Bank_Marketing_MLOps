@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.pytest_cache/
+mlruns/
+.DS_Store
+data/ingested/*
+data/processed/*
+data/monitoring/*
+models/*.pkl
+reports/*.json
+reports/*.csv
+reports/*.html
+!reports/.gitignore
+venv/
+mlflow.db

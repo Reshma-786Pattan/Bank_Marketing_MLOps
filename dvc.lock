@@ -1,0 +1,190 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python src/data_ingestion.py
+    deps:
+    - path: data/raw/Bank_Marketing_Campaign_Prediction.csv
+      hash: md5
+      md5: 92fffe6312a56e112a76bf00eab7f9e7
+      size: 3751306
+    - path: src/data_ingestion.py
+      hash: md5
+      md5: e0f905a99576380f9130111e6d3f38f6
+      size: 1693
+    params:
+      params.yaml:
+        data.ingested_path: data/ingested/bank_marketing.csv
+        data.raw_path: data/raw/Bank_Marketing_Campaign_Prediction.csv
+    outs:
+    - path: data/ingested/bank_marketing.csv
+      hash: md5
+      md5: 04fe2284ea3c6bb6d5c43ec3eb001c13
+      size: 3751306
+  data_preprocessing:
+    cmd: python src/data_preprocessing.py
+    deps:
+    - path: data/ingested/bank_marketing.csv
+      hash: md5
+      md5: 04fe2284ea3c6bb6d5c43ec3eb001c13
+      size: 3751306
+    - path: src/data_preprocessing.py
+      hash: md5
+      md5: 1a5661a030c78a12ebe453c4e9b7d9b5
+      size: 1375
+    params:
+      params.yaml:
+        data.random_state: 42
+        data.test_size: 0.2
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b597e6befa4a1dd3d77336c247c622bb
+      size: 750498
+    - path: data/processed/train.csv
+      hash: md5
+      md5: f4ebf8d15e7bb0dad60435f6f7752e27
+      size: 3000926
+  feature_engineering:
+    cmd: python src/feature_engineering.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: b597e6befa4a1dd3d77336c247c622bb
+      size: 750498
+    - path: data/processed/train.csv
+      hash: md5
+      md5: f4ebf8d15e7bb0dad60435f6f7752e27
+      size: 3000926
+    - path: src/feature_engineering.py
+      hash: md5
+      md5: 1b252392adf34056aeae5ac978eaf093
+      size: 1004
+    params:
+      params.yaml:
+        features.target: y
+    outs:
+    - path: data/processed/X_test.csv
+      hash: md5
+      md5: 53670d764a5c9353683bb02be728be5d
+      size: 722309
+    - path: data/processed/X_train.csv
+      hash: md5
+      md5: 83b11661052a126176b57feb12091d9c
+      size: 2888189
+    - path: data/processed/y_test.csv
+      hash: md5
+      md5: 6282be0aa225668c9ff3c88c2f9fd309
+      size: 37233
+    - path: data/processed/y_train.csv
+      hash: md5
+      md5: 56f3816967e71c7f61941b88c6abcc82
+      size: 148906
+  model_building:
+    cmd: python src/model_building.py
+    deps:
+    - path: data/processed/X_train.csv
+      hash: md5
+      md5: 83b11661052a126176b57feb12091d9c
+      size: 2888189
+    - path: data/processed/y_train.csv
+      hash: md5
+      md5: 56f3816967e71c7f61941b88c6abcc82
+      size: 148906
+    - path: src/model_building.py
+      hash: md5
+      md5: d6bd9c70ba54371e14add4c833772920
+      size: 11024
+    params:
+      params.yaml:
+        features:
+          target: y
+          numeric:
+          - age
+          - balance
+          - day
+          - duration
+          - campaign
+          - pdays
+          - previous
+          categorical:
+          - job
+          - marital
+          - education
+          - default
+          - housing
+          - loan
+          - contact
+          - month
+          - poutcome
+        training:
+          cv_folds: 5
+          max_train_samples: 8000
+          optuna_trials: 8
+          random_state: 42
+          overfit_gap_max_pp: 5.0
+          finalist_accuracy_tolerance_pp: 1.0
+          cost_weights:
+            model_size_mb: 0.4
+            training_time_seconds: 0.3
+            prediction_time_ms: 0.3
+    outs:
+    - path: models/DecisionTree.pkl
+      hash: md5
+      md5: c3eb5466d2561e31310f1f98ce7258bc
+      size: 306852
+    - path: models/GradientBoosting.pkl
+      hash: md5
+      md5: a5b9a183e930651643294667afa86c1f
+      size: 133981
+    - path: models/KNN.pkl
+      hash: md5
+      md5: 28fbccfe8fa24c8e912b9805c92a5325
+      size: 15052463
+    - path: models/LogisticRegression.pkl
+      hash: md5
+      md5: 7e0aee28a381fc40998ab835774c9961
+      size: 7046
+    - path: models/RandomForest.pkl
+      hash: md5
+      md5: cfec9dac4302c09ae108cf20bd9dfdd0
+      size: 17103083
+    - path: models/SVM.pkl
+      hash: md5
+      md5: 8f0e8395a0fbe6d5854e5870280f1c3d
+      size: 4911910
+    - path: models/model.pkl
+      hash: md5
+      md5: a5b9a183e930651643294667afa86c1f
+      size: 133981
+    - path: reports/model_selection.json
+      hash: md5
+      md5: e9ff28aadcb1e3edabeb0cabf46c0bd4
+      size: 252
+  model_evaluation:
+    cmd: python src/model_evaluation.py
+    deps:
+    - path: data/processed/X_test.csv
+      hash: md5
+      md5: 53670d764a5c9353683bb02be728be5d
+      size: 722309
+    - path: data/processed/y_test.csv
+      hash: md5
+      md5: 6282be0aa225668c9ff3c88c2f9fd309
+      size: 37233
+    - path: models/model.pkl
+      hash: md5
+      md5: a5b9a183e930651643294667afa86c1f
+      size: 133981
+    - path: src/model_evaluation.py
+      hash: md5
+      md5: 4030a3e6fe7a0c5b79b4227d5c4b35fc
+      size: 1735
+    outs:
+    - path: reports/evaluation_details.json
+      hash: md5
+      md5: 799b7d803232e7b6bb7ae48b12028f51
+      size: 1863
+    - path: reports/metrics.json
+      hash: md5
+      md5: a2eaaf46312c32962e2583d9510a0dc1
+      size: 304
