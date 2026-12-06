@@ -1,3 +1,4 @@
+
 name: MLOps CI/CD
 on:
   push:
@@ -9,6 +10,8 @@ env:
 jobs:
   test-train-build:
     runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,13 +45,13 @@ jobs:
           curl -fsS http://localhost:8501/_stcore/health
           docker rm -f bank-app
       - name: Login to Docker Hub
-        if: github.event_name != 'pull_request' && secrets.DOCKERHUB_USERNAME != ''
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_USERNAME != ''
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Push image
-        if: github.event_name != 'pull_request' && secrets.DOCKERHUB_USERNAME != ''
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_USERNAME != ''
         run: |
           docker tag bank-marketing-mlops:ci $IMAGE_NAME:${GITHUB_SHA::7}
           docker push $IMAGE_NAME:${GITHUB_SHA::7}
