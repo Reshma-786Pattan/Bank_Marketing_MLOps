@@ -9,3 +9,5 @@ data/ingested/*
 data/processed/*
 data/monitoring/*
 mlruns
+
+venv/
